@@ -1,0 +1,187 @@
+package com.dimata.wpupload.form.reklame;
+
+
+import javax.servlet.http.*;
+import com.dimata.util.*;
+import com.dimata.util.lang.*;
+import com.dimata.qdep.system.*;
+import com.dimata.qdep.form.*;
+import com.dimata.qdep.db.*;
+import com.dimata.wpupload.entity.reklame.NoDocPemberitauan;
+import com.dimata.wpupload.entity.reklame.PstNoDocPemberitauan;
+
+/*
+Description : Controll NoDocPemberitauan
+Date : Thu Feb 25 2021
+Author : 2017-132
+ */
+public class CtrlNoDocPemberitauan extends Control implements I_Language {
+
+    public static int RSLT_OK = 0;
+    public static int RSLT_UNKNOWN_ERROR = 1;
+    public static int RSLT_EST_CODE_EXIST = 2;
+    public static int RSLT_FORM_INCOMPLETE = 3;
+    public static String[][] resultText = {
+        {"Berhasil", "Tidak dapat diproses", "NoPerkiraan sudah ada", "Data tidak lengkap"},
+        {"Succes", "Can not process", "Estimation code exist", "Data incomplete"}
+    };
+    private int start;
+    private String msgString;
+    private NoDocPemberitauan entNoDocPemberitauan;
+    private PstNoDocPemberitauan pstNoDocPemberitauan;
+    private FrmNoDocPemberitauan frmNoDocPemberitauan;
+    int language = LANGUAGE_DEFAULT;
+
+    public CtrlNoDocPemberitauan(HttpServletRequest request) {
+        msgString = "";
+        entNoDocPemberitauan = new NoDocPemberitauan();
+        try {
+            pstNoDocPemberitauan = new PstNoDocPemberitauan(0);
+        } catch (Exception e) {;
+        }
+        frmNoDocPemberitauan = new FrmNoDocPemberitauan(request, entNoDocPemberitauan);
+    }
+
+    private String getSystemMessage(int msgCode) {
+        switch (msgCode) {
+            case I_DBExceptionInfo.MULTIPLE_ID:
+                this.frmNoDocPemberitauan.addError(frmNoDocPemberitauan.FRM_FIELD_ID_NOTIF, resultText[language][RSLT_EST_CODE_EXIST]);
+                return resultText[language][RSLT_EST_CODE_EXIST];
+            default:
+                return resultText[language][RSLT_UNKNOWN_ERROR];
+        }
+    }
+
+    private int getControlMsgId(int msgCode) {
+        switch (msgCode) {
+            case I_DBExceptionInfo.MULTIPLE_ID:
+                return RSLT_EST_CODE_EXIST;
+            default:
+                return RSLT_UNKNOWN_ERROR;
+        }
+    }
+
+    public int getLanguage() {
+        return language;
+    }
+
+    public void setLanguage(int language) {
+        this.language = language;
+    }
+
+    public NoDocPemberitauan getNoDocPemberitauan() {
+        return entNoDocPemberitauan;
+    }
+
+    public FrmNoDocPemberitauan getForm() {
+        return frmNoDocPemberitauan;
+    }
+
+    public String getMessage() {
+        return msgString;
+    }
+
+    public int getStart() {
+        return start;
+    }
+
+    public int action(int cmd, long oidNoDocPemberitauan) {
+        msgString = "";
+        int excCode = I_DBExceptionInfo.NO_EXCEPTION;
+        int rsCode = RSLT_OK;
+        switch (cmd) {
+            case Command.ADD:
+                break;
+
+            case Command.SAVE:
+                if (oidNoDocPemberitauan != 0) {
+                    try {
+                        entNoDocPemberitauan = PstNoDocPemberitauan.fetchExc(oidNoDocPemberitauan);
+                    } catch (Exception exc) {
+                    }
+                }
+
+                frmNoDocPemberitauan.requestEntityObject(entNoDocPemberitauan);
+
+                if (frmNoDocPemberitauan.errorSize() > 0) {
+                    msgString = FRMMessage.getMsg(FRMMessage.MSG_INCOMPLATE);
+                    return RSLT_FORM_INCOMPLETE;
+                }
+
+                if (entNoDocPemberitauan.getOID() == 0) {
+                    try {
+                        long oid = pstNoDocPemberitauan.insertExc(this.entNoDocPemberitauan);
+                    } catch (DBException dbexc) {
+                        excCode = dbexc.getErrorCode();
+                        msgString = getSystemMessage(excCode);
+                        return getControlMsgId(excCode);
+                    } catch (Exception exc) {
+                        msgString = getSystemMessage(I_DBExceptionInfo.UNKNOWN);
+                        return getControlMsgId(I_DBExceptionInfo.UNKNOWN);
+                    }
+
+                } else {
+                    try {
+                        long oid = pstNoDocPemberitauan.updateExc(this.entNoDocPemberitauan);
+                    } catch (DBException dbexc) {
+                        excCode = dbexc.getErrorCode();
+                        msgString = getSystemMessage(excCode);
+                    } catch (Exception exc) {
+                        msgString = getSystemMessage(I_DBExceptionInfo.UNKNOWN);
+                    }
+
+                }
+                break;
+
+            case Command.EDIT:
+                if (oidNoDocPemberitauan != 0) {
+                    try {
+                        entNoDocPemberitauan = PstNoDocPemberitauan.fetchExc(oidNoDocPemberitauan);
+                    } catch (DBException dbexc) {
+                        excCode = dbexc.getErrorCode();
+                        msgString = getSystemMessage(excCode);
+                    } catch (Exception exc) {
+                        msgString = getSystemMessage(I_DBExceptionInfo.UNKNOWN);
+                    }
+                }
+                break;
+
+            case Command.ASK:
+                if (oidNoDocPemberitauan != 0) {
+                    try {
+                        entNoDocPemberitauan = PstNoDocPemberitauan.fetchExc(oidNoDocPemberitauan);
+                    } catch (DBException dbexc) {
+                        excCode = dbexc.getErrorCode();
+                        msgString = getSystemMessage(excCode);
+                    } catch (Exception exc) {
+                        msgString = getSystemMessage(I_DBExceptionInfo.UNKNOWN);
+                    }
+                }
+                break;
+
+            case Command.DELETE:
+                if (oidNoDocPemberitauan != 0) {
+                    try {
+                        long oid = PstNoDocPemberitauan.deleteExc(oidNoDocPemberitauan);
+                        if (oid != 0) {
+                            msgString = FRMMessage.getMessage(FRMMessage.MSG_DELETED);
+                            excCode = RSLT_OK;
+                        } else {
+                            msgString = FRMMessage.getMessage(FRMMessage.ERR_DELETED);
+                            excCode = RSLT_FORM_INCOMPLETE;
+                        }
+                    } catch (DBException dbexc) {
+                        excCode = dbexc.getErrorCode();
+                        msgString = getSystemMessage(excCode);
+                    } catch (Exception exc) {
+                        msgString = getSystemMessage(I_DBExceptionInfo.UNKNOWN);
+                    }
+                }
+                break;
+
+            default:
+
+        }
+        return rsCode;
+    }
+}
